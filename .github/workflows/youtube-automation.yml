@@ -1,0 +1,38 @@
+name: YouTube Automation
+
+on:
+  schedule:
+    # Split into 4 triggers to stay within GitHub Free's 6-hour timeout
+    # Each trigger runs 2-3 times with random intervals
+    - cron: '0 0 * * *'   # 00:00 UTC (5:30 AM IST) - 3 executions
+    - cron: '0 6 * * *'   # 06:00 UTC (11:30 AM IST) - 3 executions
+    - cron: '0 12 * * *'  # 12:00 UTC (5:30 PM IST) - 2 executions
+    - cron: '0 18 * * *'  # 18:00 UTC (11:30 PM IST) - 2 executions
+  workflow_dispatch: # Allow manual trigger
+
+jobs:
+  run-automation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360 # 6 hours (GitHub Free tier limit)
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run automation with random times
+        run: node run-with-random-times.js
+        env:
+          CI: true
+          EXECUTION_COUNT: ${{ github.event.schedule == '0 0 * * *' && '3' || github.event.schedule == '0 6 * * *' && '3' || '2' }}
