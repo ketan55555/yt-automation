@@ -6,6 +6,7 @@ const sleep = promisify(setTimeout);
 
 /**
  * Generate random times throughout a limited time period
+ * Uses a more sophisticated distribution to avoid clustering
  * @param {number} count - Number of random times to generate
  * @returns {number[]} Array of timestamps in milliseconds, sorted chronologically
  */
@@ -19,10 +20,30 @@ function generateRandomTimes(count) {
     ? 5.5 * 60 * 60 * 1000  // 5.5 hours for CI
     : 24 * 60 * 60 * 1000;   // 24 hours for local testing
   
-  // Generate random offsets within the time window
+  // Minimum gap between executions (15 minutes)
+  const minGapMs = 15 * 60 * 1000;
+  
+  // Generate times with minimum spacing
   for (let i = 0; i < count; i++) {
-    const randomOffset = Math.random() * timeWindowMs;
-    times.push(now + randomOffset);
+    let randomOffset;
+    let attempts = 0;
+    const maxAttempts = 100;
+    
+    do {
+      // Generate random offset within the time window
+      randomOffset = Math.random() * timeWindowMs;
+      attempts++;
+      
+      // Check if this time is far enough from existing times
+      const tooClose = times.some(existingTime => {
+        return Math.abs((now + randomOffset) - existingTime) < minGapMs;
+      });
+      
+      if (!tooClose || attempts >= maxAttempts) {
+        times.push(now + randomOffset);
+        break;
+      }
+    } while (attempts < maxAttempts);
   }
   
   // Sort times chronologically
@@ -64,8 +85,8 @@ async function runAutomation() {
  * Main function to run automation at random times
  */
 async function main() {
-  // Read execution count from environment variable, default to 10 for local testing
-  const executionCount = parseInt(process.env.EXECUTION_COUNT || '10', 10);
+  // Read execution count from environment variable, default to 4 for CI (per trigger)
+  const executionCount = parseInt(process.env.EXECUTION_COUNT || '4', 10);
   
   console.log(`\n${'='.repeat(60)}`);
   console.log('YouTube Automation - Random Schedule Runner');

@@ -2,12 +2,20 @@ name: YouTube Automation
 
 on:
   schedule:
-    # Split into 4 triggers to stay within GitHub Free's 6-hour timeout
-    # Each trigger runs 2-3 times with random intervals
-    - cron: '0 0 * * *'   # 00:00 UTC (5:30 AM IST) - 3 executions
-    - cron: '0 6 * * *'   # 06:00 UTC (11:30 AM IST) - 3 executions
-    - cron: '0 12 * * *'  # 12:00 UTC (5:30 PM IST) - 2 executions
-    - cron: '0 18 * * *'  # 18:00 UTC (11:30 PM IST) - 2 executions
+    # 12 triggers every 2 hours = 48 total executions per day (4 per trigger)
+    # Aggressive strategy for ~50 views/day with strong randomization
+    - cron: '0 0 * * *'   # 00:00 UTC (5:30 AM IST) - 4 executions
+    - cron: '0 2 * * *'   # 02:00 UTC (7:30 AM IST) - 4 executions
+    - cron: '0 4 * * *'   # 04:00 UTC (9:30 AM IST) - 4 executions
+    - cron: '0 6 * * *'   # 06:00 UTC (11:30 AM IST) - 4 executions
+    - cron: '0 8 * * *'   # 08:00 UTC (1:30 PM IST) - 4 executions
+    - cron: '0 10 * * *'  # 10:00 UTC (3:30 PM IST) - 4 executions
+    - cron: '0 12 * * *'  # 12:00 UTC (5:30 PM IST) - 4 executions
+    - cron: '0 14 * * *'  # 14:00 UTC (7:30 PM IST) - 4 executions
+    - cron: '0 16 * * *'  # 16:00 UTC (9:30 PM IST) - 4 executions
+    - cron: '0 18 * * *'  # 18:00 UTC (11:30 PM IST) - 4 executions
+    - cron: '0 20 * * *'  # 20:00 UTC (1:30 AM IST) - 4 executions
+    - cron: '0 22 * * *'  # 22:00 UTC (3:30 AM IST) - 4 executions
   workflow_dispatch: # Allow manual trigger
 
 jobs:
@@ -31,8 +39,16 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Run automation with random times
+      - name: Run automation with random times (scheduled)
+        if: github.event_name == 'schedule'
         run: node run-with-random-times.js
         env:
           CI: true
-          EXECUTION_COUNT: ${{ github.event.schedule == '0 0 * * *' && '3' || github.event.schedule == '0 6 * * *' && '3' || '2' }}
+          EXECUTION_COUNT: '4'  # 4 executions per trigger = 48 total/day
+
+      - name: Run automation instantly (manual)
+        if: github.event_name == 'workflow_dispatch'
+        run: node index.js
+        env:
+          CI: true
+
